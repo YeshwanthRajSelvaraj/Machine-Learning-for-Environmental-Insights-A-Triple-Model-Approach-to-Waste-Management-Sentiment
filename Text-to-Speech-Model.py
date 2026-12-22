@@ -1,103 +1,40 @@
-pip install torch torchaudio torchvision numpy librosa soundfile gtts pytesseract opencv-python
+"""Convert the first column of a CSV with a header into English speech."""
+import argparse
+import csv
+from pathlib import Path
 
-!pip install g2p_en
 
-!apt-get install -y espeak
+def convert(args):
+    from gtts import gTTS
 
-!pip install deep-phonemizer
+    args.output.mkdir(exist_ok=True, parents=True)
+    files = []
+    with args.csv.open(encoding="utf-8-sig", newline="") as handle:
+        rows = csv.reader(handle)
+        next(rows, None)
+        for i, row in enumerate(rows):
+            if not row or not row[0].strip():
+                continue
+            filename = args.output / f"review-{i:05d}.mp3"
+            gTTS(text=row[0], lang="en").save(str(filename))
+            files.append(str(filename.resolve()))
+    print(f"Wrote {len(files)} files to {args.output}")
+    if args.preview and files:
+        import gradio as gr
 
-from google.colab import drive
-drive.mount('/content/drive', force_remount=True)
+        def play_next(index):
+            return files[index], (index + 1) % len(files)
 
-import pandas as pd
+        with gr.Blocks() as app:
+            index = gr.State(0)
+            player = gr.Audio(label="Review")
+            gr.Button("Next").click(play_next, index, [player, index])
+        app.launch(server_name="127.0.0.1", share=False)
 
-file_path = "/content/drive/MyDrive/voicecode/TestReviews.csv"  # Update path if necessary
 
-try:
-df = pd.read_csv(file_path, encoding="utf-8")
-print("✅ CSV loaded successfully!")
-print("🔹 First 5 rows of the CSV:")
-print(df.head())  # Show first 5 rows
-print("🔹 Columns in CSV:", df.columns)
-except Exception as e:
-print(f"❌ Error reading CSV: {e}")
-
-from gtts import gTTS
-import IPython.display as display
-
-Ensure the correct column name
-
-text_column = df.columns[0]  # Use the first column
-
-Iterate through rows and generate audio
-
-for index, row in df.iterrows():
-text = str(row[text_column]).strip()  # Convert to string and clean spaces
-if text:
-tts = gTTS(text=text, lang='en')
-
-audio_filename = f"output_{index}.mp3"  
-    tts.save(audio_filename)  
-
-    print(f"Playing: {audio_filename}")  
-    display.display(display.Audio(audio_filename, autoplay=True))
-
-print("✅ All text-to-speech conversions are done!")
-
-import os
-import shutil
-
-source_folder = "/content/"
-destination_folder = "/content/destination_folder/"
-
-Ensure the destination folder exists
-
-os.makedirs(destination_folder, exist_ok=True)
-
-Move all .mp3 files
-
-for file in os.listdir(source_folder):
-if file.endswith(".mp3"):
-shutil.move(os.path.join(source_folder, file), destination_folder)
-
-print("Files moved successfully!")
-
-pip install deep_phonemizer
-
-!pip install gradio pygame
-
-gui
-
-import os
-import gradio as gr
-
-Path where audio files are stored
-
-destination_folder = "/content/destination_folder"  # Update if needed
-
-Get all MP3 files in sorted order
-
-audio_files = sorted([f for f in os.listdir(destination_folder) if f.endswith(".mp3")])
-current_index = 0
-
-def play_next():
-global current_index
-if current_index < len(audio_files):
-audio_path = os.path.join(destination_folder, audio_files[current_index])
-current_index += 1
-return audio_path  # Gradio will play the file
-else:
-return None  # No more audio files
-
-Create Gradio UI
-
-with gr.Blocks() as app:
-gr.Markdown("# 🎵 Audio Player - Click 'Next' to Play")
-audio_output = gr.Audio(label="Audio Player")
-next_button = gr.Button("Next")
-
-next_button.click(play_next, outputs=audio_output)
-
-Launch the Gradio UI
-
-app.launch(share=True)
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("csv", type=Path)
+    parser.add_argument("--output", type=Path, default=Path("artifacts/audio"))
+    parser.add_argument("--preview", action="store_true")
+    convert(parser.parse_args())

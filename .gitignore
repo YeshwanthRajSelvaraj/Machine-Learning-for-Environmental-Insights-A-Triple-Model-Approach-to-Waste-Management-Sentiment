@@ -1,0 +1,7 @@
+.venv*/
+artifacts/
+*.csv
+__pycache__/
+.env
+waste_dataset/
+*.mp3
