@@ -50,3 +50,7 @@ python Text-to-Speech-Model.py TestReviews.csv --preview
 ```
 
 This script uses gTTS for synthesis and writes MP3s to `artifacts/audio/`. The optional Gradio player cycles through the generated files. Rerunning with the same output directory replaces matching filenames.
+
+---
+
+If you find this project useful, please consider giving it a ⭐ star!
